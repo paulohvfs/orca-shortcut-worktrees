@@ -27,7 +27,8 @@ Versão de teste: conta o que achou ou o que quebrou.
 
 ## Instalar
 
-1. Orca 1.4.292 ou mais novo, no macOS ou no Linux (no Windows ainda não funciona).
+1. Orca 1.4.292 ou mais novo, no macOS, no Linux ou no Windows (no Windows, testado com os
+   projetos no WSL).
 2. No terminal:
 
    ```sh
@@ -37,8 +38,28 @@ Versão de teste: conta o que achou ou o que quebrou.
    O Orca mostra o que o plugin pode fazer (o worker roda com o seu usuário, como qualquer
    programa) e o comando para repetir com `--approve <código>`.
 3. Abra o painel "Shortcut worktrees" na barra da direita, gere um token em Shortcut › Settings ›
-   API Tokens e cole no painel. O token fica no cofre do Orca neste computador (chaveiro do
-   sistema) e só vai para `api.app.shortcut.com`.
+   API & OAuth Tokens, com as permissões de [O token do Shortcut](#o-token-do-shortcut), e cole
+   no painel. O token fica no cofre do Orca neste computador (chaveiro do sistema) e só vai para
+   `api.app.shortcut.com`.
+
+### O token do Shortcut
+
+Em Shortcut › Settings › API & OAuth Tokens › Create Token, escolha **Custom permissions** e marque:
+
+- **Read** (Read all workspace data): listar e ler stories, estados, squads e sprints.
+- **Write › Create Stories** (Create and update stories): só para puxar a story. Sem ela, o
+  plugin lista e cria worktrees normalmente, e só o "Puxar" falha (`403`), com aviso no painel.
+
+Não precisa de **Create Story Comments**, **Admin** nem **Full access**. Dê um nome que diga
+onde ele é usado ("Orca"), para revogar só ele se precisar.
+
+O que o plugin faz com ele, e nada além disso:
+
+| Chamada | Para quê |
+|---|---|
+| `GET /member`, `/members`, `/workflows`, `/groups`, `/iterations` | saber quem é você, os nomes dos donos, os estados, seus squads e a sprint em andamento |
+| `GET /stories/{id}` e `POST /stories/search` | ler stories (o `POST` é só a busca, não altera nada) |
+| `PUT /stories/{id}` | **a única escrita**, só ao puxar uma story: entra você como dono e, se ela estiver em To Do, move para o primeiro estado "started" (In Development) |
 
 Atualizar: `orca plugin update`. Remover: `orca plugin uninstall <nome>`, com o nome que
 `orca plugin list` mostra.
@@ -59,16 +80,24 @@ Atualizar: `orca plugin update`. Remover: `orca plugin uninstall <nome>`, com o 
 Por que o CLI e não a API de plugin (`workspace.create`, `workspace.list`): ela não alcança
 projetos de servidor pareado e não recebe o nome da branch.
 
-Onde o plugin procura o CLI: `ORCA_CLI`, se estiver definida; no macOS, dentro do Orca.app e
-depois `orca` no PATH; no Linux, `orca-ide` no PATH (um `orca` solto no Linux costuma ser o
-leitor de tela do GNOME). Sem o CLI, o painel diz isso em vez de mostrar uma lista vazia.
+Onde o plugin procura o CLI, nesta ordem:
+
+- `ORCA_CLI`, se estiver definida e o arquivo existir (senão, segue para os próximos);
+- no macOS, dentro do Orca.app e depois `orca` no PATH;
+- no Windows, o `orca.exe` em `resources\bin` ao lado do `Orca.exe` (ou na instalação por
+  usuário, em `%LOCALAPPDATA%\Programs\orca`) e depois `orca.exe` no PATH. Nunca o `orca.cmd`:
+  o Node não roda `.cmd` sem shell. Um `ORCA_CLI` apontando para o `orca.cmd` (o que o
+  `where orca` mostra) vale como o `orca.exe` ao lado dele;
+- no Linux, `orca-ide` no PATH (um `orca` solto no Linux costuma ser o leitor de tela do GNOME).
+
+Sem o CLI, o painel diz isso em vez de mostrar uma lista vazia.
 
 "Sprint" é o To Do dos times do Shortcut com "Squad" no nome dos quais você é membro ("Squad Dev
 Cega", "Webgaming Squad"). Time que usa iterations (o spawnd) vê só a sprint em andamento. Fora de
 qualquer squad, a aba diz isso.
 
-Testado de verdade no macOS, com projetos num servidor pareado e com projetos locais. Linux ainda
-não foi testado.
+Testado de verdade no macOS, com projetos num servidor pareado e com projetos locais, e no
+Windows com projetos no WSL (que o Orca trata como servidor pareado). Linux ainda não foi testado.
 
 ## Desenvolver
 
@@ -81,3 +110,9 @@ orca plugin dev request . stories.list --data '{"scope":"sprint"}'
 ```
 
 As typings vão para `.orca/types/` (ignorado pelo git), por `orca plugin types .` ou `dev load`.
+
+O `package.json` da raiz só existe para o Windows com o código no WSL: ao carregar o plugin de
+`\\wsl.localhost\...`, o Node procura o `package.json` mais próximo subindo as pastas e, sem
+nenhum no caminho, quebra ao chegar em `\\wsl.localhost\package.json` (`ERR_INVALID_PACKAGE_CONFIG`).
+Com ele na raiz, a busca para ali. No Windows, rode o CLI com o caminho do Windows:
+`orca plugin dev load \\wsl.localhost\<distro>\<caminho>`.
