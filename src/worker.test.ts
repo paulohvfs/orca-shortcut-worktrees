@@ -1,6 +1,6 @@
 // Runs src/worker.ts's activate(orca) over a mock host, with Shortcut and the orca CLI faked.
 import { assert, mockHost, mountWorker, test } from 'orca/testing'
-import { cli, folderFor, suggestedKeys } from './remote'
+import { cli, cliCandidates, folderFor, suggestedKeys } from './remote'
 import { http, mySquads, pullUpdate, pushedKeys, readWorkflows, SHORTCUT_API, storyIdFrom } from './shortcut'
 import * as main from './worker'
 
@@ -119,6 +119,22 @@ test('helpers: labels by remote, folders, story refs, squads, merge line, pushed
   assert.equal(pullUpdate({ owner_ids: ['me'], workflow_state_id: 20 }, 'me', flows), null)
   // Planned is not the sprint queue: pulling only adds you as an owner.
   assert.deepEqual(pullUpdate({ owner_ids: [], workflow_state_id: 5 }, 'me', flows), { owner_ids: ['me'] })
+})
+
+test('finds the orca CLI where each platform installs it; on Windows the .exe, never orca.cmd', () => {
+  const win = { dirname: (p: string) => p.replace(/\\[^\\]*$/, ''), join: (...p: string[]) => p.join('\\') }
+  const posix = { dirname: (p: string) => p.replace(/\/[^/]*$/, ''), join: (...p: string[]) => p.join('/') }
+  assert.deepEqual(
+    cliCandidates('win32', 'C:\\Users\\ana\\AppData\\Local\\Programs\\orca\\Orca.exe', { LOCALAPPDATA: 'D:\\Local' }, 'C:\\Users\\ana', win, (n) => [`C:\\bin\\${n}`]),
+    [
+      'C:\\Users\\ana\\AppData\\Local\\Programs\\orca\\resources\\bin\\orca.exe',
+      'D:\\Local\\Programs\\orca\\resources\\bin\\orca.exe',
+      'C:\\bin\\orca.exe'
+    ]
+  )
+  assert.equal(cliCandidates('win32', 'X:\\Orca.exe', {}, 'C:\\Users\\ana', win, () => [])[1], 'C:\\Users\\ana\\AppData\\Local\\Programs\\orca\\resources\\bin\\orca.exe')
+  assert.equal(cliCandidates('darwin', '/Applications/Orca.app/Contents/MacOS/Orca', {}, '/Users/ana', posix, () => [])[0], '/Applications/Orca.app/Contents/Resources/bin/orca')
+  assert.deepEqual(cliCandidates('linux', '/opt/orca/orca', {}, '/home/ana', posix, (n) => [`/usr/bin/${n}`]), ['/usr/bin/orca-ide'])
 })
 
 test('a token is stored only after Shortcut accepts it', async () => {

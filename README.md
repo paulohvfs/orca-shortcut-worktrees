@@ -27,7 +27,7 @@ Versão de teste: conta o que achou ou o que quebrou.
 
 ## Instalar
 
-1. Orca 1.4.292 ou mais novo, no macOS ou no Linux (no Windows ainda não funciona).
+1. Orca 1.4.292 ou mais novo, no macOS, no Linux ou no Windows.
 2. No terminal:
 
    ```sh
@@ -39,6 +39,25 @@ Versão de teste: conta o que achou ou o que quebrou.
 3. Abra o painel "Shortcut worktrees" na barra da direita, gere um token em Shortcut › Settings ›
    API Tokens e cole no painel. O token fica no cofre do Orca neste computador (chaveiro do
    sistema) e só vai para `api.app.shortcut.com`.
+
+### O token do Shortcut
+
+Em Shortcut › Settings › API & OAuth Tokens › Create Token, escolha **Custom permissions** e marque:
+
+- **Read** (Read all workspace data): listar e ler stories, estados, squads e sprints.
+- **Write › Create Stories** (Create and update stories): só para puxar a story. Sem ela, o
+  plugin lista e cria worktrees normalmente, e só o "Puxar" falha (`403`), com aviso no painel.
+
+Não precisa de **Create Story Comments**, **Admin** nem **Full access**. Dê um nome que diga
+onde ele é usado ("Orca"), para revogar só ele se precisar.
+
+O que o plugin faz com ele, e nada além disso:
+
+| Chamada | Para quê |
+|---|---|
+| `GET /member`, `/members`, `/workflows`, `/groups`, `/iterations` | saber quem é você, os nomes dos donos, os estados, seus squads e a sprint em andamento |
+| `GET /stories/{id}` e `POST /stories/search` | ler stories (o `POST` é só a busca, não altera nada) |
+| `PUT /stories/{id}` | **a única escrita**, só ao puxar uma story: entra você como dono e, se ela estiver em To Do, move para o primeiro estado "started" (In Development) |
 
 Atualizar: `orca plugin update`. Remover: `orca plugin uninstall <nome>`, com o nome que
 `orca plugin list` mostra.
@@ -60,15 +79,17 @@ Por que o CLI e não a API de plugin (`workspace.create`, `workspace.list`): ela
 projetos de servidor pareado e não recebe o nome da branch.
 
 Onde o plugin procura o CLI: `ORCA_CLI`, se estiver definida; no macOS, dentro do Orca.app e
-depois `orca` no PATH; no Linux, `orca-ide` no PATH (um `orca` solto no Linux costuma ser o
+depois `orca` no PATH; no Windows, o `orca.exe` em `resources\bin` ao lado do `Orca.exe` (ou na
+instalação por usuário em `%LOCALAPPDATA%\Programs\orca`) e depois `orca.exe` no PATH (nunca o
+`orca.cmd`: o Node não roda `.cmd` sem shell); no Linux, `orca-ide` no PATH (um `orca` solto no Linux costuma ser o
 leitor de tela do GNOME). Sem o CLI, o painel diz isso em vez de mostrar uma lista vazia.
 
 "Sprint" é o To Do dos times do Shortcut com "Squad" no nome dos quais você é membro ("Squad Dev
 Cega", "Webgaming Squad"). Time que usa iterations (o spawnd) vê só a sprint em andamento. Fora de
 qualquer squad, a aba diz isso.
 
-Testado de verdade no macOS, com projetos num servidor pareado e com projetos locais. Linux ainda
-não foi testado.
+Testado de verdade no macOS, com projetos num servidor pareado e com projetos locais, e no
+Windows com projetos no WSL (que o Orca trata como servidor pareado). Linux ainda não foi testado.
 
 ## Desenvolver
 
