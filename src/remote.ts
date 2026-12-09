@@ -6,10 +6,10 @@ import { fail } from './shortcut'
 
 type Json = any // eslint-disable-line @typescript-eslint/no-explicit-any
 
-/** The orca CLI: $ORCA_CLI when set; on macOS the one inside the running Orca.app (or the usual
- *  installs), then `orca` on the PATH; on Windows `orca.exe` next to the running Orca.exe (or in
- *  the per-user install), then on the PATH; on Linux `orca-ide` on the PATH (a plain `orca` there
- *  is often the GNOME screen reader). */
+/** The orca CLI: $ORCA_CLI when set and present; on macOS the one inside the running Orca.app (or
+ *  the usual installs), then `orca` on the PATH; on Windows `orca.exe` next to the running
+ *  Orca.exe (or in the per-user install), then on the PATH; on Linux `orca-ide` on the PATH (a
+ *  plain `orca` there is often the GNOME screen reader). */
 export async function cliPath(): Promise<string> {
   const { existsSync } = await import('node:fs')
   const { delimiter, dirname, join } = await import('node:path')
@@ -17,9 +17,7 @@ export async function cliPath(): Promise<string> {
   const dirs = (process.env.PATH ?? '').split(delimiter).filter(Boolean)
   const onPath = (name: string) => dirs.map((d) => join(d, name))
   return (
-    [process.env.ORCA_CLI ?? '', ...cliCandidates(process.platform, process.execPath, process.env, homedir(), { dirname, join }, onPath)].find(
-      (p) => p && existsSync(p)
-    ) ??
+    cliCandidates(process.platform, process.execPath, process.env, homedir(), { dirname, join }, onPath).find((p) => existsSync(p)) ??
     fail(
       process.platform === 'win32'
         ? 'Não achei o comando do Orca (orca.exe): reinstale o Orca, ou defina ORCA_CLI com o caminho do orca.exe, e reabra o Orca.'
@@ -28,9 +26,11 @@ export async function cliPath(): Promise<string> {
   )
 }
 
-/** Where each platform's installer puts the CLI, in the order to try them. On Windows it is the
- *  native `orca.exe`, never `orca.cmd`: Node's execFile refuses .cmd/.bat without a shell
- *  (CVE-2024-27980), and cmd.exe would reparse the arguments. */
+/** Where to look for the CLI, in order and without repeats: $ORCA_CLI, then where each platform's
+ *  installer puts it. On Windows it is always the native `orca.exe`, never `orca.cmd` (an
+ *  ORCA_CLI naming the .cmd wrapper, as `where orca` prints, is taken as the .exe beside it):
+ *  Node's execFile refuses .cmd/.bat without a shell (CVE-2024-27980), and cmd.exe would reparse
+ *  the arguments. */
 export function cliCandidates(
   platform: string,
   execPath: string,
@@ -39,19 +39,22 @@ export function cliCandidates(
   path: { dirname: (p: string) => string; join: (...p: string[]) => string },
   onPath: (name: string) => string[]
 ): string[] {
+  const own = env.ORCA_CLI ? [platform === 'win32' ? env.ORCA_CLI.replace(/\.(cmd|bat)$/i, '.exe') : env.ORCA_CLI] : []
+  let installed: string[]
   if (platform === 'win32') {
     const localAppData = env.LOCALAPPDATA || path.join(home, 'AppData', 'Local')
-    return [
+    installed = [
       path.join(path.dirname(execPath), 'resources', 'bin', 'orca.exe'),
       path.join(localAppData, 'Programs', 'orca', 'resources', 'bin', 'orca.exe'),
       ...onPath('orca.exe')
     ]
-  }
-  if (platform === 'darwin') {
+  } else if (platform === 'darwin') {
     const app = execPath.includes('.app/') ? `${execPath.split('.app/')[0]}.app/Contents/Resources/bin/orca` : ''
-    return [app, '/Applications/Orca.app/Contents/Resources/bin/orca', path.join(home, 'Applications/Orca.app/Contents/Resources/bin/orca'), ...onPath('orca')]
+    installed = [app, '/Applications/Orca.app/Contents/Resources/bin/orca', path.join(home, 'Applications/Orca.app/Contents/Resources/bin/orca'), ...onPath('orca')]
+  } else {
+    installed = onPath('orca-ide')
   }
-  return onPath('orca-ide')
+  return [...new Set([...own, ...installed].filter(Boolean))]
 }
 
 /** Replaced in tests. */

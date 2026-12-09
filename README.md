@@ -27,7 +27,8 @@ Versão de teste: conta o que achou ou o que quebrou.
 
 ## Instalar
 
-1. Orca 1.4.292 ou mais novo, no macOS, no Linux ou no Windows.
+1. Orca 1.4.292 ou mais novo, no macOS, no Linux ou no Windows (no Windows, testado com os
+   projetos no WSL).
 2. No terminal:
 
    ```sh
@@ -79,11 +80,17 @@ Atualizar: `orca plugin update`. Remover: `orca plugin uninstall <nome>`, com o 
 Por que o CLI e não a API de plugin (`workspace.create`, `workspace.list`): ela não alcança
 projetos de servidor pareado e não recebe o nome da branch.
 
-Onde o plugin procura o CLI: `ORCA_CLI`, se estiver definida; no macOS, dentro do Orca.app e
-depois `orca` no PATH; no Windows, o `orca.exe` em `resources\bin` ao lado do `Orca.exe` (ou na
-instalação por usuário em `%LOCALAPPDATA%\Programs\orca`) e depois `orca.exe` no PATH (nunca o
-`orca.cmd`: o Node não roda `.cmd` sem shell); no Linux, `orca-ide` no PATH (um `orca` solto no Linux costuma ser o
-leitor de tela do GNOME). Sem o CLI, o painel diz isso em vez de mostrar uma lista vazia.
+Onde o plugin procura o CLI, nesta ordem:
+
+- `ORCA_CLI`, se estiver definida e o arquivo existir (senão, segue para os próximos);
+- no macOS, dentro do Orca.app e depois `orca` no PATH;
+- no Windows, o `orca.exe` em `resources\bin` ao lado do `Orca.exe` (ou na instalação por
+  usuário, em `%LOCALAPPDATA%\Programs\orca`) e depois `orca.exe` no PATH. Nunca o `orca.cmd`:
+  o Node não roda `.cmd` sem shell. Um `ORCA_CLI` apontando para o `orca.cmd` (o que o
+  `where orca` mostra) vale como o `orca.exe` ao lado dele;
+- no Linux, `orca-ide` no PATH (um `orca` solto no Linux costuma ser o leitor de tela do GNOME).
+
+Sem o CLI, o painel diz isso em vez de mostrar uma lista vazia.
 
 "Sprint" é o To Do dos times do Shortcut com "Squad" no nome dos quais você é membro ("Squad Dev
 Cega", "Webgaming Squad"). Time que usa iterations (o spawnd) vê só a sprint em andamento. Fora de

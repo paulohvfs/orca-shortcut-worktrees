@@ -1,4 +1,5 @@
 // Runs src/worker.ts's activate(orca) over a mock host, with Shortcut and the orca CLI faked.
+import { posix, win32 } from 'node:path'
 import { assert, mockHost, mountWorker, test } from 'orca/testing'
 import { cli, cliCandidates, folderFor, suggestedKeys } from './remote'
 import { http, mySquads, pullUpdate, pushedKeys, readWorkflows, SHORTCUT_API, storyIdFrom } from './shortcut'
@@ -121,19 +122,24 @@ test('helpers: labels by remote, folders, story refs, squads, merge line, pushed
   assert.deepEqual(pullUpdate({ owner_ids: [], workflow_state_id: 5 }, 'me', flows), { owner_ids: ['me'] })
 })
 
-test('finds the orca CLI where each platform installs it; on Windows the .exe, never orca.cmd', () => {
-  const win = { dirname: (p: string) => p.replace(/\\[^\\]*$/, ''), join: (...p: string[]) => p.join('\\') }
-  const posix = { dirname: (p: string) => p.replace(/\/[^/]*$/, ''), join: (...p: string[]) => p.join('/') }
-  assert.deepEqual(
-    cliCandidates('win32', 'C:\\Users\\ana\\AppData\\Local\\Programs\\orca\\Orca.exe', { LOCALAPPDATA: 'D:\\Local' }, 'C:\\Users\\ana', win, (n) => [`C:\\bin\\${n}`]),
-    [
-      'C:\\Users\\ana\\AppData\\Local\\Programs\\orca\\resources\\bin\\orca.exe',
-      'D:\\Local\\Programs\\orca\\resources\\bin\\orca.exe',
-      'C:\\bin\\orca.exe'
-    ]
-  )
-  assert.equal(cliCandidates('win32', 'X:\\Orca.exe', {}, 'C:\\Users\\ana', win, () => [])[1], 'C:\\Users\\ana\\AppData\\Local\\Programs\\orca\\resources\\bin\\orca.exe')
-  assert.equal(cliCandidates('darwin', '/Applications/Orca.app/Contents/MacOS/Orca', {}, '/Users/ana', posix, () => [])[0], '/Applications/Orca.app/Contents/Resources/bin/orca')
+test('finds the orca CLI: ORCA_CLI first, then where each platform installs it; on Windows the .exe, never orca.cmd', () => {
+  const ORCA_EXE = 'C:\\Users\\ana\\AppData\\Local\\Programs\\orca\\Orca.exe'
+  const BUNDLED = 'C:\\Users\\ana\\AppData\\Local\\Programs\\orca\\resources\\bin\\orca.exe'
+  const onWinPath = (n: string) => [`C:\\bin\\${n}`]
+  assert.deepEqual(cliCandidates('win32', ORCA_EXE, { LOCALAPPDATA: 'D:\\Local' }, 'C:\\Users\\ana', win32, onWinPath), [
+    BUNDLED,
+    'D:\\Local\\Programs\\orca\\resources\\bin\\orca.exe',
+    'C:\\bin\\orca.exe'
+  ])
+  // The default per-user install: the bundled path and the LOCALAPPDATA one are the same, tried once.
+  assert.deepEqual(cliCandidates('win32', ORCA_EXE, {}, 'C:\\Users\\ana', win32, () => []), [BUNDLED])
+  // ORCA_CLI comes first; on Windows a .cmd/.bat wrapper is taken as the .exe beside it.
+  assert.equal(cliCandidates('win32', ORCA_EXE, { ORCA_CLI: 'E:\\orca\\orca.CMD' }, 'C:\\Users\\ana', win32, () => [])[0], 'E:\\orca\\orca.exe')
+  assert.equal(cliCandidates('linux', '/opt/orca/orca', { ORCA_CLI: '/opt/orca.cmd' }, '/home/ana', posix, () => [])[0], '/opt/orca.cmd')
+  assert.deepEqual(cliCandidates('darwin', '/Applications/Orca.app/Contents/MacOS/Orca', {}, '/Users/ana', posix, () => []), [
+    '/Applications/Orca.app/Contents/Resources/bin/orca',
+    '/Users/ana/Applications/Orca.app/Contents/Resources/bin/orca'
+  ])
   assert.deepEqual(cliCandidates('linux', '/opt/orca/orca', {}, '/home/ana', posix, (n) => [`/usr/bin/${n}`]), ['/usr/bin/orca-ide'])
 })
 
