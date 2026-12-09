@@ -19,7 +19,7 @@ export async function shortcut(token: string, path: string, method = 'GET', body
     body: body === undefined ? undefined : JSON.stringify(body)
   })
   if (res.status === 401) fail('O Shortcut recusou o token (401): gere outro e cole no painel.')
-  if (res.status === 403) fail('O token não pode alterar stories (403): gere outro com Read e Write › Create Stories.')
+  if (res.status === 403) fail('O token não pode alterar stories (403): troque por um de leitura e escrita.')
   if (!res.ok) fail(`Shortcut respondeu ${res.status} em ${method} ${path}.`)
   return res.json()
 }

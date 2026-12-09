@@ -37,8 +37,9 @@ Versão de teste: conta o que achou ou o que quebrou.
    O Orca mostra o que o plugin pode fazer (o worker roda com o seu usuário, como qualquer
    programa) e o comando para repetir com `--approve <código>`.
 3. Abra o painel "Shortcut worktrees" na barra da direita, gere um token em Shortcut › Settings ›
-   API Tokens e cole no painel. O token fica no cofre do Orca neste computador (chaveiro do
-   sistema) e só vai para `api.app.shortcut.com`.
+   API & OAuth Tokens, com as permissões de [O token do Shortcut](#o-token-do-shortcut), e cole
+   no painel. O token fica no cofre do Orca neste computador (chaveiro do sistema) e só vai para
+   `api.app.shortcut.com`.
 
 ### O token do Shortcut
 

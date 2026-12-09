@@ -73,7 +73,7 @@ export function setup(_ctx: PanelContext): void {
 
 function TokenForm() {
   return (
-    <Card title="Token do Shortcut" description="Fica no cofre do Orca neste computador. Ao gerar, marque Read e Write › Create Stories (só para puxar a story). Admin não precisa.">
+    <Card title="Token do Shortcut" description="Fica no cofre do Orca neste computador. De leitura e escrita, para puxar a story.">
       <Stack gap="sm">
         <Input label="Token" type="password" value={read(draft)} onChange={(v) => set(draft, v)} onSubmit={saveToken} />
         <Row gap="sm" justify="between">
