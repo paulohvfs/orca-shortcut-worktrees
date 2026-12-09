@@ -103,3 +103,9 @@ orca plugin dev request . stories.list --data '{"scope":"sprint"}'
 ```
 
 As typings vão para `.orca/types/` (ignorado pelo git), por `orca plugin types .` ou `dev load`.
+
+O `package.json` da raiz só existe para o Windows com o código no WSL: ao carregar o plugin de
+`\\wsl.localhost\...`, o Node procura o `package.json` mais próximo subindo as pastas e, sem
+nenhum no caminho, quebra ao chegar em `\\wsl.localhost\package.json` (`ERR_INVALID_PACKAGE_CONFIG`).
+Com ele na raiz, a busca para ali. No Windows, rode o CLI com o caminho do Windows:
+`orca plugin dev load \\wsl.localhost\<distro>\<caminho>`.
