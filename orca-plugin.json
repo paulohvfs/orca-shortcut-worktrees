@@ -1,0 +1,32 @@
+{
+  "manifestVersion": 2,
+  "id": "shortcut-worktrees",
+  "name": "Shortcut worktrees",
+  "version": "0.1.0",
+  "description": "Shortcut stories (yours; your squad's To Do) with the story's projects to pick: creates their worktrees on your Orca or a paired server, grouped under the first, and can pull the story.",
+  "engines": {
+    "orca": ">=1.4.292"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "shortcut-worktrees",
+        "title": "Shortcut worktrees",
+        "icon": "flag",
+        "entry": "src/panel.tsx",
+        "ui": "components"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "storage:own"
+    },
+    {
+      "kind": "secrets:own"
+    }
+  ]
+}
