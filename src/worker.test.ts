@@ -2,7 +2,7 @@
 import { posix, win32 } from 'node:path'
 import { assert, mockHost, mountWorker, test } from 'orca/testing'
 import { cli, cliCandidates, folderFor, suggestedKeys } from './remote'
-import { http, mySquads, pullUpdate, pushedKeys, readWorkflows, SHORTCUT_API, storyIdFrom } from './shortcut'
+import { branchFor, http, mySquads, pullUpdate, pushedKeys, readWorkflows, SHORTCUT_API, storyIdFrom } from './shortcut'
 import * as main from './worker'
 
 type Call = { method: string; path: string; body?: unknown }
@@ -10,6 +10,7 @@ type Call = { method: string; path: string; body?: unknown }
 const FRONT = 'gitlab.com/nuuvem/platform/frontend'
 const BACK = 'gitlab.com/nuuvem/platform/backend'
 const COMMON = 'gitlab.com/nuuvem/platform/common'
+const MDO = 'gitlab.com/nuuvem/platform/mdo'
 
 const WORKFLOWS = [
   {
@@ -71,7 +72,8 @@ const REPOS = {
   repos: [
     { id: 'r-back', kind: 'git', displayName: 'backend', gitRemoteIdentity: { canonicalKey: BACK } },
     { id: 'r-front', kind: 'git', displayName: 'frontend', gitRemoteIdentity: { canonicalKey: FRONT } },
-    { id: 'r-common', kind: 'git', displayName: 'common', gitRemoteIdentity: { canonicalKey: COMMON } }
+    { id: 'r-common', kind: 'git', displayName: 'common', gitRemoteIdentity: { canonicalKey: COMMON } },
+    { id: 'r-mdo', kind: 'git', displayName: 'mdo', gitRemoteIdentity: { canonicalKey: MDO } }
   ]
 }
 
@@ -161,7 +163,7 @@ test('mine: before the merge, with projects from the paired server', async () =>
   const h1 = host()
   const worker = await mountWorker(main, { host: h1 })
   const answer = await worker.request('stories.list', { scope: 'mine' })
-  assert.deepEqual(answer.projects.map((p) => p.name), ['backend', 'frontend', 'common'])
+  assert.deepEqual(answer.projects.map((p) => p.name), ['backend', 'frontend', 'common', 'mdo'])
   const bypass = answer.stories.find((s) => s.id === 2)!
   assert.deepEqual(answer.stories.map((s) => s.id), [1, 4, 2])
   assert.deepEqual([bypass.todo, bypass.mine, bypass.owners, bypass.suggested, bypass.pushed], [true, false, ['Ana'], [BACK, FRONT], [BACK]])
@@ -239,6 +241,28 @@ test('creates several worktrees under the first, continues a pushed branch, then
   assert.deepEqual(calls.filter((c) => c.method === 'PUT'), [
     { method: 'PUT', path: '/stories/2', body: { owner_ids: ['ana', 'me'], workflow_state_id: 20 } }
   ])
+  await worker.deactivate()
+})
+
+test('mdo gets the branch with hyphens (Render preview URLs); the other repos keep the slash', async () => {
+  assert.equal(branchFor(MDO, 'sc-2/bypass'), 'sc-2-bypass')
+  assert.equal(branchFor(BACK, 'sc-2/bypass'), 'sc-2/bypass')
+  const story = { branches: [
+    { name: 'sc-2-bypass', deleted: false, url: `https://${MDO}/-/tree/sc-2-bypass` },
+    { name: 'sc-2/bypass', deleted: false, url: `https://${MDO}/-/tree/sc-2/bypass` }
+  ] }
+  assert.deepEqual(pushedKeys(story, 'sc-2/bypass', [MDO, BACK]), [MDO])
+  assert.deepEqual(pushedKeys({ branches: [story.branches[1]] }, 'sc-2/bypass', [MDO]), [])
+  const calls: Call[] = []
+  const orcaCalls: string[][] = []
+  fakeShortcut(calls)
+  fakeOrca(orcaCalls)
+  const worker = await mountWorker(main, { host: host() })
+  const answer = await worker.request('worktree.create', { storyId: 2, keys: [MDO, BACK], openChat: false, pull: false })
+  assert.deepEqual(answer.warnings, [])
+  const creates = orcaCalls.filter((a) => a[1] === 'create')
+  assert.deepEqual(creates[0].slice(2, 8), ['--repo', 'id:r-mdo', '--name', 'sc-2-bypass', '--branch', 'sc-2-bypass'])
+  assert.deepEqual(creates[1].slice(2, 8), ['--repo', 'id:r-back', '--name', 'sc-2-bypass', '--branch', 'sc-2/bypass'])
   await worker.deactivate()
 })
 

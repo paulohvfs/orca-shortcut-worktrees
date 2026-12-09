@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "shortcut-worktrees",
   "name": "Shortcut worktrees",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Shortcut stories (yours; your squad's To Do) with the story's projects to pick: creates their worktrees on your Orca or a paired server, grouped under the first, and can pull the story.",
   "engines": {
     "orca": ">=1.4.292"

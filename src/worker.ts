@@ -16,6 +16,7 @@ import {
   runningIterations,
   readWorkflows,
   safeBranch,
+  branchFor,
   shortcut,
   storyIdFrom,
   type Workflows
@@ -47,7 +48,7 @@ function storyRow(s: Json, flows: Workflows, remote: Remote, names: Map<string, 
     suggested: suggestedKeys(s.labels ?? [], remote.projects),
     existing: remote.worktrees
       .filter((w) => !w.main)
-      .filter((w) => (exact ? w.branch === branch : w.branch.startsWith(branch)))
+      .filter((w) => (exact ? w.branch === branchFor(w.key, branch) : w.branch.startsWith(branchFor(w.key, branch))))
       .map((w) => ({ key: w.key, path: w.path })),
     pushed: exact ? pushedKeys(s, branch, remote.projects.map((p) => p.key)) : []
   }
@@ -153,7 +154,7 @@ async function createFor(tok: string, storyId: number, keys: string[], openChat:
   const [story, member, remote] = await Promise.all([shortcut(tok, `/stories/${storyId}`), shortcut(tok, '/member'), remoteState()])
   const branch = safeBranch(story.formatted_vcs_branch_name)
   const projects = keys.map((key) => remote.projects.find((p) => p.key === key) ?? fail(`Projeto desconhecido: ${key}.`, 'invalid_params'))
-  const onBranch = (key: string) => remote.worktrees.filter((w) => w.key === key && w.branch === branch)
+  const onBranch = (key: string) => remote.worktrees.filter((w) => w.key === key && w.branch === branchFor(key, branch))
   // A main checkout on the branch would make Orca create `<branch>-2`: a second MR later.
   const mains = projects.filter((p) => onBranch(p.key).some((w) => w.main))
   if (mains.length) {
@@ -174,16 +175,16 @@ async function createFor(tok: string, storyId: number, keys: string[], openChat:
     try {
       const made = await createWorktree({
         project,
-        branch,
+        branch: branchFor(project.key, branch),
         comment: `sc-${story.id}: ${story.name} ${story.app_url}`,
         fromRemote: pushed.includes(project.key),
         parent,
         agent: openChat && !parent ? { prompt: chatPrompt(story, projects.map((p) => p.name)) } : null,
         reveal: !parent
       })
-      if (made.branch && made.branch !== branch) warnings.push(`${project.name} ficou na ${made.branch}: a ${branch} já estava em uso.`)
+      if (made.branch && made.branch !== branchFor(project.key, branch)) warnings.push(`${project.name} ficou na ${made.branch}: a ${branchFor(project.key, branch)} já estava em uso.`)
       // The children need the parent's path; ask Orca's list if the answer did not carry it.
-      const where = made.path || (await remoteState()).worktrees.find((w) => w.key === project.key && w.branch === branch && !w.main)?.path || ''
+      const where = made.path || (await remoteState()).worktrees.find((w) => w.key === project.key && w.branch === branchFor(project.key, branch) && !w.main)?.path || ''
       created.push({ name: project.name, path: where, reused: false })
       if (!parent && !where) fail('o Orca criou a worktree mas não disse onde; clique de novo para criar as outras')
       parent ??= { path: where, env: project.env }

@@ -92,13 +92,24 @@ export function safeBranch(branch: unknown): string {
   return name
 }
 
+/** Repositories where a branch name becomes a URL, so it cannot have a slash: mdo deploys a Render
+ *  preview per branch (`previews:` in its render.yaml), and its AGENTS.md asks for `sc-XXXX-name`.
+ *  Everywhere else the team keeps the name Shortcut suggests, `sc-XXXX/name`. */
+export const HYPHEN_BRANCH_REPOS = ['gitlab.com/nuuvem/platform/mdo']
+
+/** The story's branch as this repository names it. Shortcut links both forms to the story. */
+export function branchFor(key: string, branch: string): string {
+  return HYPHEN_BRANCH_REPOS.includes(key.toLowerCase()) ? branch.replace(/\//g, '-') : branch
+}
+
 /** Repository keys (`gitlab.com/nuuvem/platform/frontend`) whose branch list on the story has
- *  `branch`, from each branch's URL: the branch is already in GitLab there. */
+ *  the story's branch (as that repository names it, `branchFor`), from each branch's URL: the
+ *  branch is already in GitLab there. */
 export function pushedKeys(story: Json, branch: string, keys: string[]): string[] {
-  const urls = (story.branches ?? [])
-    .filter((b: Json) => !b.deleted && b.name === branch)
-    .map((b: Json) => String(b.url ?? '').toLowerCase())
-  return keys.filter((key) => urls.some((url: string) => url.includes(`${key.toLowerCase()}/`)))
+  const live = (story.branches ?? []).filter((b: Json) => !b.deleted)
+  return keys.filter((key) =>
+    live.some((b: Json) => b.name === branchFor(key, branch) && String(b.url ?? '').toLowerCase().includes(`${key.toLowerCase()}/`))
+  )
 }
 
 /** The update that pulls a story: you become an owner and, if it is in To Do, it moves to the

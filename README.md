@@ -10,7 +10,7 @@ Versão de teste: conta o que achou ou o que quebrou.
   indicam (`platform/frontend` casa com o repo cujo remoto é `gitlab.com/nuuvem/platform/frontend`,
   qualquer que seja o nome da pasta). "Adicionar projeto…" cobre o resto. Projeto que já tem
   worktree na branch da story aparece como "Abrir".
-- **Um botão:** cria o que está marcado, com a branch que o Shortcut sugere, a pasta com o mesmo
+- **Um botão:** cria o que está marcado, com a branch que o Shortcut sugere (no mdo, com hífen no lugar da barra: o Render usa o nome da branch na URL do preview, e o `AGENTS.md` dele pede `sc-XXXX-nome`), a pasta com o mesmo
   nome trocando `/` por `-` e a story (número, título e link) no comentário da worktree. Com
   vários projetos, o primeiro vira o pai e os outros ficam agrupados sob ele. Se o Shortcut já
   lista a branch daquele repo (story retomada ou de colega, com a integração do GitLab), a
